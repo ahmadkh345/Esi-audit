@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoTriage Audit — Data Collection</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --esi1: #DC2626; --esi1-light: #FEE2E2;
+    --esi2: #EA580C; --esi2-light: #FFEDD5;
+    --esi3: #D97706; --esi3-light: #FEF3C7;
+    --esi4: #16A34A; --esi4-light: #DCFCE7;
+    --esi5: #2563EB; --esi5-light: #DBEAFE;
+    --primary: #003366;
+    --accent: #0070C0;
+    --success: #16A34A;
+    --danger: #DC2626;
+    --border: #E5E7EB;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --text: #111827;
+    --muted: #6B7280;
+    --label: #374151;
+    --radius: 10px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .header-left h1 { font-size: 17px; font-weight: 600; }
+  .header-left p  { font-size: 12px; opacity: 0.75; margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .badge { background: rgba(255,255,255,0.18); border-radius: 20px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; background: #fff; border-bottom: 1.5px solid var(--border); position: sticky; top: 57px; z-index: 99; }
+  .tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; transition: all 0.15s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover:not(.active) { background: var(--bg); }
+
+  /* ── PANELS ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── FORM LAYOUT ── */
+  .form-wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 80px; }
+
+  .study-id-bar {
+    background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+    border: 1.5px solid #BFDBFE;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .study-id-bar .label { font-size: 12px; color: var(--muted); }
+  .study-id-bar .id { font-size: 20px; font-weight: 700; color: var(--primary); letter-spacing: 1px; }
+  .study-id-bar .date { font-size: 12px; color: var(--muted); text-align: right; }
+
+  /* ── SECTION ── */
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .section-header {
+    background: #F1F5F9;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    width: 22px; height: 22px;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em; }
+  .section-body { padding: 16px; }
+
+  /* ── FIELD ── */
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--label); margin-bottom: 5px; }
+  label .req { color: var(--danger); margin-left: 2px; }
+  label .hint { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 4px; }
+  input[type="number"], input[type="text"], select, textarea {
+    width: 100%; padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,112,192,0.1); }
+  textarea { resize: vertical; min-height: 60px; font-size: 14px; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* ── RADIO PILLS ── */
+  .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-group input[type="radio"] { display: none; }
+  .pill-group label {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 7px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 0;
+    user-select: none;
+  }
+  .pill-group input[type="radio"]:checked + label {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  /* ── ESI BUTTONS ── */
+  .esi-group { display: flex; gap: 10px; }
+  .esi-group input[type="radio"] { display: none; }
+  .esi-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 6px;
+    border: 2px solid;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .esi-btn .num { font-size: 24px; font-weight: 800; }
+  .esi-btn .tag { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+  .esi-1 { border-color: var(--esi1); color: var(--esi1); background: #fff; }
+  .esi-2 { border-color: var(--esi2); color: var(--esi2); background: #fff; }
+  .esi-3 { border-color: var(--esi3); color: var(--esi3); background: #fff; }
+  .esi-4 { border-color: var(--esi4); color: var(--esi4); background: #fff; }
+  .esi-5 { border-color: var(--esi5); color: var(--esi5); background: #fff; }
+
+  input[type="radio"].esi1:checked ~ .esi-group .esi-1,
+  .esi-group input.esi1r:checked + .esi-btn.esi-1 { background: var(--esi1); color: #fff; }
+  .esi-group input.esi2r:checked + .esi-btn.esi-2 { background: var(--esi2); color: #fff; }
+  .esi-group input.esi3r:checked + .esi-btn.esi-3 { background: var(--esi3); color: #fff; }
+  .esi-group input.esi4r:checked + .esi-btn.esi-4 { background: var(--esi4); color: #fff; }
+  .esi-group input.esi5r:checked + .esi-btn.esi-5 { background: var(--esi5); color: #fff; }
+
+  /* ── CONCORDANCE BADGE ── */
+  .concordance-box {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    display: none;
+  }
+  .concordance-box.match    { background: #DCFCE7; color: #14532D; border: 1.5px solid #86EFAC; }
+  .concordance-box.under    { background: #FEE2E2; color: #7F1D1D; border: 1.5px solid #FCA5A5; }
+  .concordance-box.over     { background: #FEF3C7; color: #78350F; border: 1.5px solid #FCD34D; }
+
+  /* ── TOGGLE ── */
+  .toggle-field { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #F9FAFB; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; margin-bottom: 10px; }
+  .toggle-field:last-child { margin-bottom: 0; }
+  .toggle-label { font-size: 14px; font-weight: 500; color: var(--text); }
+  .toggle-sub { font-size: 11px; color: var(--muted); }
+  .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #D1D5DB; border-radius: 24px; transition: 0.2s; cursor: pointer; }
+  .slider:before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+  .toggle input:checked + .slider { background: var(--success); }
+  .toggle input:checked + .slider:before { transform: translateX(20px); }
+
+  /* ── SAVE BUTTON ── */
+  .save-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    z-index: 200;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+  }
+  .btn-save {
+    flex: 1;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    letter-spacing: 0.01em;
+  }
+  .btn-save:hover { background: #004080; }
+  .btn-clear {
+    background: #fff;
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: #111;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.25s;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── RECORDS PANEL ── */
+  .records-wrap { max-width: 900px; margin: 0 auto; padding: 20px 16px 80px; }
+  .records-toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .records-toolbar .stat { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--primary); }
+  .btn-export {
+    margin-left: auto;
+    background: var(--success);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-export:hover { background: #15803D; }
+  .btn-export-json {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .records-table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  table.rtable { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+  table.rtable thead { background: #F1F5F9; }
+  table.rtable th { padding: 10px 12px; text-align: left; font-weight: 600; color: var(--label); border-bottom: 1.5px solid var(--border); white-space: nowrap; font-size: 12px; }
+  table.rtable td { padding: 9px 12px; border-bottom: 1px solid #F3F4F6; vertical-align: middle; }
+  table.rtable tr:last-child td { border-bottom: none; }
+  table.rtable tr:hover td { background: #F9FAFB; }
+
+  .esi-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px;
+    font-weight: 800; font-size: 15px; color: #fff;
+  }
+  .esi-chip-1 { background: var(--esi1); }
+  .esi-chip-2 { background: var(--esi2); }
+  .esi-chip-3 { background: var(--esi3); }
+  .esi-chip-4 { background: var(--esi4); }
+  .esi-chip-5 { background: var(--esi5); }
+
+  .c-match { background: #DCFCE7; color: #14532D; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .c-under  { background: #FEE2E2; color: #7F1D1D; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .c-over   { background: #FEF3C7; color: #78350F; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+  .del-btn { background: none; border: none; color: #D1D5DB; cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+  .del-btn:hover { color: var(--danger); background: #FEE2E2; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── STATS PANEL ── */
+  .stats-wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .stat-card .sc-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .stat-card .sc-val { font-size: 26px; font-weight: 700; color: var(--primary); }
+  .stat-card .sc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .esi-breakdown { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .esi-breakdown h3 { font-size: 13px; font-weight: 600; color: var(--label); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .esi-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .esi-row:last-child { margin-bottom: 0; }
+  .esi-row-label { width: 60px; font-size: 13px; font-weight: 600; }
+  .esi-bar-track { flex: 1; height: 20px; background: #F3F4F6; border-radius: 4px; overflow: hidden; }
+  .esi-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 600; color: #fff; }
+  .esi-row-count { width: 40px; text-align: right; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 500px) {
+    .row2, .row3 { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .esi-group .esi-btn .tag { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>AutoTriage ESI v5 — Audit Data Collection</h1>
+    <p>Evercare Hospital Lahore | Emergency Department</p>
+  </div>
+  <div class="header-right">
+    <div class="badge" id="headerCount">0 records</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('form',this)">&#9998; Enter Patient</div>
+  <div class="tab" onclick="showTab('records',this)">&#9776; All Records</div>
+  <div class="tab" onclick="showTab('stats',this)">&#x2393; Summary</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════════════════════════ -->
+<!-- PANEL: FORM                         -->
+<!-- ════════════════════════════════════ -->
+<div class="panel active" id="panel-form">
+<div class="form-wrap">
+
+  <!-- Study ID bar -->
+  <div class="study-id-bar">
+    <div>
+      <div class="label">Study ID (auto-generated)</div>
+      <div class="id" id="studyIdDisplay">—</div>
+    </div>
+    <div class="date" id="dateDisplay"></div>
+  </div>
+
+  <!-- SECTION 1: Patient -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div class="section-title">Patient Information</div>
+    </div>
+    <div class="section-body">
+      <div class="row2">
+        <div class="field">
+          <label>Age (years) <span class="req">*</span></label>
+          <input type="number" id="age" min="14" max="110" placeholder="e.g. 45">
+        </div>
+        <div class="field">
+          <label>Sex <span class="req">*</span></label>
+          <select id="sex">
+            <option value="">Select...</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Mode of Arrival <span class="req">*</span></label>
+          <div class="pill-group">
+            <input type="radio" name="arrival" id="arr1" value="Walk-in">
+            <label for="arr1">Walk-in</label>
+            <input type="radio" name="arrival" id="arr2" value="Ambulance">
+            <label for="arr2">Ambulance</label>
+            <input type="radio" name="arrival" id="arr3" value="Private">
+            <label for="arr3">Private</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Shift <span class="req">*</span></label>
+          <div class="pill-group">
+            <input type="radio" name="shift" id="sh1" value="Day">
+            <label for="sh1">Day</label>
+            <input type="radio" name="shift" id="sh2" value="Evening">
+            <label for="sh2">Evening</label>
+            <input type="radio" name="shift" id="sh3" value="Night">
+            <label for="sh3">Night</label>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Chief Complaint <span class="req">*</span></label>
+        <select id="complaint">
+          <option value="">Select chief complaint...</option>
+          <option>Chest Pain</option>
+          <option>Shortness of Breath / Respiratory Distress</option>
+          <option>Abdominal Pain</option>
+          <option>Trauma / Injury</option>
+          <option>Altered Consciousness / Neurological</option>
+          <option>Fever / Infection</option>
+          <option>Cardiac Arrhythmia / Palpitations</option>
+          <option>Stroke / TIA Symptoms</option>
+          <option>Urological / Renal</option>
+          <option>Obstetric / Gynaecological</option>
+          <option>Psychiatric / Behavioural</option>
+          <option>Allergic Reaction</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: Triage Results -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div class="section-title">Triage Assessment</div>
+    </div>
+    <div class="section-body">
+
+      <div class="field">
+        <label>AutoTriage ESI v5 Level <span class="req">*</span> <span class="hint">(assigned by system)</span></label>
+        <div class="esi-group" id="autoEsiGroup">
+          <input type="radio" name="autoEsi" id="auto1" value="1" class="esi1r">
+          <label for="auto1" class="esi-btn esi-1"><span class="num">1</span><span class="tag">Immediate</span></label>
+          <input type="radio" name="autoEsi" id="auto2" value="2" class="esi2r">
+          <label for="auto2" class="esi-btn esi-2"><span class="num">2</span><span class="tag">Emergent</span></label>
+          <input type="radio" name="autoEsi" id="auto3" value="3" class="esi3r">
+          <label for="auto3" class="esi-btn esi-3"><span class="num">3</span><span class="tag">Urgent</span></label>
+          <input type="radio" name="autoEsi" id="auto4" value="4" class="esi4r">
+          <label for="auto4" class="esi-btn esi-4"><span class="num">4</span><span class="tag">Less Urgent</span></label>
+          <input type="radio" name="autoEsi" id="auto5" value="5" class="esi5r">
+          <label for="auto5" class="esi-btn esi-5"><span class="num">5</span><span class="tag">Non-Urgent</span></label>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:18px;">
+        <label>Gold-Standard Nurse ESI Level <span class="req">*</span> <span class="hint">(independent re-triage, blinded)</span></label>
+        <div class="esi-group" id="goldEsiGroup">
+          <input type="radio" name="goldEsi" id="gold1" value="1" class="esi1r">
+          <label for="gold1" class="esi-btn esi-1"><span class="num">1</span><span class="tag">Immediate</span></label>
+          <input type="radio" name="goldEsi" id="gold2" value="2" class="esi2r">
+          <label for="gold2" class="esi-btn esi-2"><span class="num">2</span><span class="tag">Emergent</span></label>
+          <input type="radio" name="goldEsi" id="gold3" value="3" class="esi3r">
+          <label for="gold3" class="esi-btn esi-3"><span class="num">3</span><span class="tag">Urgent</span></label>
+          <input type="radio" name="goldEsi" id="gold4" value="4" class="esi4r">
+          <label for="gold4" class="esi-btn esi-4"><span class="num">4</span><span class="tag">Less Urgent</span></label>
+          <input type="radio" name="goldEsi" id="gold5" value="5" class="esi5r">
+          <label for="gold5" class="esi-btn esi-5"><span class="num">5</span><span class="tag">Non-Urgent</span></label>
+        </div>
+      </div>
+
+      <div class="concordance-box" id="concordanceBox"></div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 3: Time Metrics -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div class="section-title">Time Metrics</div>
+    </div>
+    <div class="section-body">
+      <div class="row3">
+        <div class="field">
+          <label>Door-to-Triage <span class="hint">(minutes)</span></label>
+          <input type="number" id="d2t" min="0" max="999" placeholder="e.g. 4">
+        </div>
+        <div class="field">
+          <label>Triage-to-Physician <span class="hint">(minutes)</span></label>
+          <input type="number" id="t2p" min="0" max="999" placeholder="e.g. 18">
+        </div>
+        <div class="field">
+          <label>Door-to-ECG <span class="hint">(chest pain only)</span></label>
+          <input type="number" id="d2ecg" min="0" max="999" placeholder="leave blank if N/A">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Outcomes -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div class="section-title">Outcomes</div>
+    </div>
+    <div class="section-body">
+
+      <div class="field">
+        <label>Disposition <span class="req">*</span></label>
+        <div class="pill-group">
+          <input type="radio" name="disposition" id="disp1" value="Discharged">
+          <label for="disp1">Discharged</label>
+          <input type="radio" name="disposition" id="disp2" value="Admitted (Ward)">
+          <label for="disp2">Admitted — Ward</label>
+          <input type="radio" name="disposition" id="disp3" value="Admitted (ICU)">
+          <label for="disp3">Admitted — ICU</label>
+          <input type="radio" name="disposition" id="disp4" value="Transfer Out">
+          <label for="disp4">Transfer Out</label>
+          <input type="radio" name="disposition" id="disp5" value="Death in ED">
+          <label for="disp5">Death in ED</label>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:14px;">
+        <label>Patient Safety Flags</label>
+
+        <div class="toggle-field" onclick="toggleCheck('lwbs')">
+          <div>
+            <div class="toggle-label">Left Without Being Seen (LWBS)</div>
+            <div class="toggle-sub">Patient left before physician assessment</div>
+          </div>
+          <label class="toggle" onclick="event.stopPropagation()">
+            <input type="checkbox" id="lwbs">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-field" onclick="toggleCheck('upgrade')">
+          <div>
+            <div class="toggle-label">ESI Upgrade During Stay</div>
+            <div class="toggle-sub">Patient's triage level increased ≥1 after initial triage</div>
+          </div>
+          <label class="toggle" onclick="event.stopPropagation()">
+            <input type="checkbox" id="upgrade">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-field" onclick="toggleCheck('revisit')">
+          <div>
+            <div class="toggle-label">Unplanned 72-hour Revisit</div>
+            <div class="toggle-sub">Patient returned to ED within 72 hours</div>
+          </div>
+          <label class="toggle" onclick="event.stopPropagation()">
+            <input type="checkbox" id="revisit">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-field" onclick="toggleCheck('resus')">
+          <div>
+            <div class="toggle-label">Unanticipated Resuscitation</div>
+            <div class="toggle-sub">Patient required unexpected resuscitation (ESI 3–5 at triage)</div>
+          </div>
+          <label class="toggle" onclick="event.stopPropagation()">
+            <input type="checkbox" id="resus">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+      </div>
+
+      <div class="field">
+        <label>Notes <span class="hint">(optional)</span></label>
+        <textarea id="notes" placeholder="Any relevant clinical detail, unusual circumstances, or flags for review..."></textarea>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /form-wrap -->
+
+<!-- SAVE BAR -->
+<div class="save-bar" id="formSaveBar">
+  <button class="btn-clear" onclick="clearForm()">&#8635; Clear</button>
+  <button class="btn-save" onclick="saveRecord()">&#10003; Save Record</button>
+</div>
+
+</div><!-- /panel-form -->
+
+
+<!-- ════════════════════════════════════ -->
+<!-- PANEL: RECORDS                      -->
+<!-- ════════════════════════════════════ -->
+<div class="panel" id="panel-records">
+<div class="records-wrap">
+
+  <div class="records-toolbar">
+    <div class="stat" id="totalStat">0 total</div>
+    <div class="stat" id="matchStat" style="color:#15803D;">&#10003; 0 match</div>
+    <div class="stat" id="underStat" style="color:#B91C1C;">&#9660; 0 under</div>
+    <div class="stat" id="overStat"  style="color:#B45309;">&#9650; 0 over</div>
+    <button class="btn-export" onclick="exportCSV()">&#11123; Export CSV</button>
+    <button class="btn-export-json" onclick="exportJSON()">{ } Export JSON</button>
+  </div>
+
+  <div class="records-table-wrap">
+    <table class="rtable" id="recordsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date</th>
+          <th>Age</th>
+          <th>Sex</th>
+          <th>Complaint</th>
+          <th>AutoTriage</th>
+          <th>Gold Std</th>
+          <th>Concordance</th>
+          <th>D&#8594;T</th>
+          <th>T&#8594;Dr</th>
+          <th>Shift</th>
+          <th>Disposition</th>
+          <th>Flags</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="recordsBody"></tbody>
+    </table>
+  </div>
+  <div class="empty-state" id="emptyState" style="display:none;">
+    <div class="icon">&#128203;</div>
+    <p>No records yet. Enter your first patient using the <strong>Enter Patient</strong> tab.</p>
+  </div>
+
+</div>
+</div><!-- /panel-records -->
+
+
+<!-- ════════════════════════════════════ -->
+<!-- PANEL: SUMMARY STATS                -->
+<!-- ════════════════════════════════════ -->
+<div class="panel" id="panel-stats">
+<div class="stats-wrap">
+
+  <div class="stat-grid" id="statGrid"></div>
+  <div class="esi-breakdown" id="esiBreakdown"></div>
+  <div class="esi-breakdown" id="concordanceBreakdown"></div>
+  <div id="exportHint" style="font-size:12px;color:#6B7280;margin-top:12px;text-align:center;">
+    Go to <strong>All Records</strong> tab → Export CSV → share with Dr. Taimoor for analysis.
+  </div>
+
+</div>
+</div>
+
+
+<script>
+/* ─── DATA STORE ─── */
+const STORE_KEY = 'autotriage_audit_v1';
+function load()  { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; } }
+function save(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+
+/* ─── STUDY ID ─── */
+function genId(records) {
+  const n = records.length + 1;
+  return 'ECH-' + String(n).padStart(4,'0');
+}
+
+/* ─── INIT ─── */
+let records = load();
+let currentId = genId(records);
+
+function init() {
+  document.getElementById('studyIdDisplay').textContent = currentId;
+  const now = new Date();
+  document.getElementById('dateDisplay').innerHTML =
+    now.toLocaleDateString('en-PK',{weekday:'short',year:'numeric',month:'short',day:'numeric'}) +
+    '<br>' + now.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
+  updateCount();
+}
+init();
+
+/* ─── TABS ─── */
+function showTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('formSaveBar').style.display = name === 'form' ? 'flex' : 'none';
+  if (name === 'records') renderTable();
+  if (name === 'stats')   renderStats();
+}
+
+/* ─── ESI CONCORDANCE ─── */
+function calcConcordance(a, g) {
+  if (!a || !g) return null;
+  const ai = parseInt(a), gi = parseInt(g);
+  if (ai === gi) return 'match';
+  if (ai > gi)  return 'under';   // AutoTriage assigned LOWER level (higher number = lower acuity)
+  return 'over';
+}
+
+document.querySelectorAll('input[name="autoEsi"], input[name="goldEsi"]').forEach(el => {
+  el.addEventListener('change', updateConcordance);
+});
+
+function updateConcordance() {
+  const auto = document.querySelector('input[name="autoEsi"]:checked');
+  const gold = document.querySelector('input[name="goldEsi"]:checked');
+  const box  = document.getElementById('concordanceBox');
+  if (!auto || !gold) { box.style.display = 'none'; return; }
+  const c = calcConcordance(auto.value, gold.value);
+  box.className = 'concordance-box ' + c;
+  const msgs = {
+    match: '&#10003; CONCORDANT — AutoTriage matches gold standard',
+    under: '&#9660; UNDER-TRIAGE — AutoTriage assigned lower acuity than gold standard (safety concern)',
+    over:  '&#9650; OVER-TRIAGE — AutoTriage assigned higher acuity than gold standard',
+  };
+  box.innerHTML = msgs[c];
+  box.style.display = 'block';
+}
+
+/* ─── TOGGLE ─── */
+function toggleCheck(id) {
+  const el = document.getElementById(id);
+  el.checked = !el.checked;
+}
+
+/* ─── VALIDATE ─── */
+function validate() {
+  const missing = [];
+  if (!document.getElementById('age').value)  missing.push('Age');
+  if (!document.getElementById('sex').value)  missing.push('Sex');
+  if (!document.querySelector('input[name="arrival"]:checked')) missing.push('Mode of Arrival');
+  if (!document.querySelector('input[name="shift"]:checked'))   missing.push('Shift');
+  if (!document.getElementById('complaint').value) missing.push('Chief Complaint');
+  if (!document.querySelector('input[name="autoEsi"]:checked')) missing.push('AutoTriage ESI Level');
+  if (!document.querySelector('input[name="goldEsi"]:checked')) missing.push('Gold-Standard ESI Level');
+  if (!document.querySelector('input[name="disposition"]:checked')) missing.push('Disposition');
+  return missing;
+}
+
+/* ─── SAVE ─── */
+function saveRecord() {
+  const missing = validate();
+  if (missing.length) { showToast('Please fill in: ' + missing.join(', ')); return; }
+
+  const auto = document.querySelector('input[name="autoEsi"]:checked').value;
+  const gold = document.querySelector('input[name="goldEsi"]:checked').value;
+  const rec = {
+    id:          currentId,
+    date:        new Date().toISOString(),
+    age:         document.getElementById('age').value,
+    sex:         document.getElementById('sex').value,
+    arrival:     document.querySelector('input[name="arrival"]:checked').value,
+    shift:       document.querySelector('input[name="shift"]:checked').value,
+    complaint:   document.getElementById('complaint').value,
+    autoEsi:     auto,
+    goldEsi:     gold,
+    concordance: calcConcordance(auto, gold),
+    d2t:         document.getElementById('d2t').value || '',
+    t2p:         document.getElementById('t2p').value || '',
+    d2ecg:       document.getElementById('d2ecg').value || '',
+    disposition: document.querySelector('input[name="disposition"]:checked').value,
+    lwbs:        document.getElementById('lwbs').checked,
+    upgrade:     document.getElementById('upgrade').checked,
+    revisit:     document.getElementById('revisit').checked,
+    resus:       document.getElementById('resus').checked,
+    notes:       document.getElementById('notes').value.trim(),
+  };
+
+  records.push(rec);
+  save(records);
+  currentId = genId(records);
+  clearForm();
+  updateCount();
+  showToast('&#10003; Record ' + rec.id + ' saved!');
+}
+
+/* ─── CLEAR FORM ─── */
+function clearForm() {
+  document.getElementById('age').value = '';
+  document.getElementById('sex').value = '';
+  document.getElementById('complaint').value = '';
+  document.getElementById('d2t').value = '';
+  document.getElementById('t2p').value = '';
+  document.getElementById('d2ecg').value = '';
+  document.getElementById('notes').value = '';
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+  document.getElementById('concordanceBox').style.display = 'none';
+  document.getElementById('studyIdDisplay').textContent = genId(records);
+  const now = new Date();
+  document.getElementById('dateDisplay').innerHTML =
+    now.toLocaleDateString('en-PK',{weekday:'short',year:'numeric',month:'short',day:'numeric'}) +
+    '<br>' + now.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
+}
+
+/* ─── DELETE ─── */
+function deleteRecord(id) {
+  if (!confirm('Delete record ' + id + '? This cannot be undone.')) return;
+  records = records.filter(r => r.id !== id);
+  save(records);
+  renderTable();
+  updateCount();
+}
+
+/* ─── RENDER TABLE ─── */
+function renderTable() {
+  const tbody = document.getElementById('recordsBody');
+  const empty = document.getElementById('emptyState');
+  const table = document.getElementById('recordsTable');
+
+  if (!records.length) {
+    table.style.display = 'none';
+    empty.style.display = 'block';
+    document.getElementById('totalStat').textContent = '0 total';
+    document.getElementById('matchStat').textContent = '✓ 0 match';
+    document.getElementById('underStat').textContent = '▼ 0 under';
+    document.getElementById('overStat').textContent  = '▲ 0 over';
+    return;
+  }
+
+  table.style.display = '';
+  empty.style.display = 'none';
+
+  let match=0, under=0, over=0;
+  tbody.innerHTML = records.slice().reverse().map(r => {
+    if (r.concordance === 'match') match++;
+    if (r.concordance === 'under') under++;
+    if (r.concordance === 'over')  over++;
+    const flags = [r.lwbs && 'LWBS', r.upgrade && 'Upgrade', r.revisit && '72h Revisit', r.resus && 'Resus'].filter(Boolean).join(' · ') || '—';
+    const cClass = {match:'c-match', under:'c-under', over:'c-over'}[r.concordance] || '';
+    const cLabel = {match:'Match', under:'Under-triage', over:'Over-triage'}[r.concordance] || '—';
+    const date = new Date(r.date).toLocaleDateString('en-PK',{day:'2-digit',month:'short'});
+    return `<tr>
+      <td style="font-weight:700;color:${(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)?'#93C5FD':'#003366'}">${r.id}</td>
+      <td style="white-space:nowrap">${date}</td>
+      <td>${r.age}</td>
+      <td>${r.sex}</td>
+      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.complaint}</td>
+      <td><span class="esi-chip esi-chip-${r.autoEsi}">${r.autoEsi}</span></td>
+      <td><span class="esi-chip esi-chip-${r.goldEsi}">${r.goldEsi}</span></td>
+      <td><span class="${cClass}">${cLabel}</span></td>
+      <td>${r.d2t ? r.d2t+' min' : '—'}</td>
+      <td>${r.t2p ? r.t2p+' min' : '—'}</td>
+      <td>${r.shift}</td>
+      <td>${r.disposition}</td>
+      <td style="font-size:11px;color:#6B7280">${flags}</td>
+      <td><button class="del-btn" onclick="deleteRecord('${r.id}')">&#128465;</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('totalStat').textContent = records.length + ' total';
+  document.getElementById('matchStat').textContent = '✓ '+match+' match';
+  document.getElementById('underStat').textContent = '▼ '+under+' under';
+  document.getElementById('overStat').textContent  = '▲ '+over+' over';
+}
+
+/* ─── RENDER STATS ─── */
+function renderStats() {
+  if (!records.length) {
+    document.getElementById('statGrid').innerHTML = '<p style="color:#6B7280;font-size:14px;grid-column:1/-1;">No data yet. Start entering patient records.</p>';
+    document.getElementById('esiBreakdown').innerHTML = '';
+    document.getElementById('concordanceBreakdown').innerHTML = '';
+    return;
+  }
+
+  const total  = records.length;
+  const match  = records.filter(r=>r.concordance==='match').length;
+  const under  = records.filter(r=>r.concordance==='under').length;
+  const over   = records.filter(r=>r.concordance==='over').length;
+  const accPct = ((match/total)*100).toFixed(1);
+  const underPct= ((under/total)*100).toFixed(1);
+  const overPct = ((over/total)*100).toFixed(1);
+
+  const d2tVals = records.filter(r=>r.d2t).map(r=>+r.d2t);
+  const t2pVals = records.filter(r=>r.t2p).map(r=>+r.t2p);
+  const avgD2T  = d2tVals.length ? (d2tVals.reduce((a,b)=>a+b,0)/d2tVals.length).toFixed(1) : '—';
+  const avgT2P  = t2pVals.length ? (t2pVals.reduce((a,b)=>a+b,0)/t2pVals.length).toFixed(1) : '—';
+
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card"><div class="sc-label">Records collected</div><div class="sc-val">${total}</div><div class="sc-sub">Target: 1,210</div></div>
+    <div class="stat-card"><div class="sc-label">Overall accuracy</div><div class="sc-val">${accPct}%</div><div class="sc-sub">${match} / ${total} concordant</div></div>
+    <div class="stat-card"><div class="sc-label">Under-triage rate</div><div class="sc-val" style="color:#B91C1C">${underPct}%</div><div class="sc-sub">Target &lt;5%</div></div>
+    <div class="stat-card"><div class="sc-label">Over-triage rate</div><div class="sc-val" style="color:#B45309">${overPct}%</div><div class="sc-sub">${over} records</div></div>
+    <div class="stat-card"><div class="sc-label">Mean door-to-triage</div><div class="sc-val">${avgD2T}<span style="font-size:14px;font-weight:400"> min</span></div><div class="sc-sub">${d2tVals.length} recorded</div></div>
+    <div class="stat-card"><div class="sc-label">Mean triage-to-physician</div><div class="sc-val">${avgT2P}<span style="font-size:14px;font-weight:400"> min</span></div><div class="sc-sub">${t2pVals.length} recorded</div></div>
+  `;
+
+  /* ESI distribution */
+  const esiColors = { 1:'#DC2626', 2:'#EA580C', 3:'#D97706', 4:'#16A34A', 5:'#2563EB' };
+  const esiLabels = { 1:'ESI 1 — Immediate', 2:'ESI 2 — Emergent', 3:'ESI 3 — Urgent', 4:'ESI 4 — Less Urgent', 5:'ESI 5 — Non-Urgent' };
+  let esiHtml = '<h3>AutoTriage ESI Distribution</h3>';
+  for (let e=1; e<=5; e++) {
+    const cnt = records.filter(r=>r.autoEsi==e).length;
+    const pct = total ? (cnt/total*100).toFixed(0) : 0;
+    esiHtml += `<div class="esi-row">
+      <div class="esi-row-label">${esiLabels[e].split('—')[0].trim()}</div>
+      <div class="esi-bar-track"><div class="esi-bar-fill" style="width:${pct}%;background:${esiColors[e]}">${pct>8?pct+'%':''}</div></div>
+      <div class="esi-row-count">${cnt}</div>
+    </div>`;
+  }
+  document.getElementById('esiBreakdown').innerHTML = esiHtml;
+
+  /* Concordance by ESI level */
+  let conHtml = '<h3>Accuracy by ESI Level</h3>';
+  for (let e=1; e<=5; e++) {
+    const subset = records.filter(r=>r.goldEsi==e);
+    if (!subset.length) continue;
+    const mPct = (subset.filter(r=>r.concordance==='match').length/subset.length*100).toFixed(0);
+    conHtml += `<div class="esi-row">
+      <div class="esi-row-label" style="color:${esiColors[e]}">ESI ${e}</div>
+      <div class="esi-bar-track"><div class="esi-bar-fill" style="width:${mPct}%;background:${esiColors[e]}">${mPct>8?mPct+'%':''}</div></div>
+      <div class="esi-row-count">${subset.length} pts</div>
+    </div>`;
+  }
+  document.getElementById('concordanceBreakdown').innerHTML = conHtml;
+}
+
+/* ─── EXPORT CSV ─── */
+function exportCSV() {
+  if (!records.length) { showToast('No records to export.'); return; }
+  const headers = ['Study_ID','Date','Age','Sex','Arrival','Shift','Chief_Complaint','AutoTriage_ESI','GoldStd_ESI','Concordance','D2T_min','T2P_min','D2ECG_min','Disposition','LWBS','ESI_Upgrade','72h_Revisit','Unanticipted_Resus','Notes'];
+  const rows = records.map(r => [
+    r.id, new Date(r.date).toLocaleDateString('en-PK'),
+    r.age, r.sex, r.arrival, r.shift, '"'+r.complaint+'"',
+    r.autoEsi, r.goldEsi, r.concordance,
+    r.d2t, r.t2p, r.d2ecg, '"'+r.disposition+'"',
+    r.lwbs?1:0, r.upgrade?1:0, r.revisit?1:0, r.resus?1:0,
+    '"'+(r.notes||'').replace(/"/g,"'")+'"'
+  ]);
+  const csv = [headers.join(','), ...rows.map(r=>r.join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'AutoTriage_Audit_Data_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported — ' + records.length + ' records');
+}
+
+function exportJSON() {
+  if (!records.length) { showToast('No records to export.'); return; }
+  const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'AutoTriage_Audit_Data_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSON exported — ' + records.length + ' records');
+}
+
+/* ─── HELPERS ─── */
+function updateCount() {
+  const n = records.length;
+  document.getElementById('headerCount').textContent = n + (n===1?' record':' records');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ─── INITIAL HIDE SAVE BAR FROM RECORDS/STATS ─── */
+document.getElementById('formSaveBar').style.display = 'flex';
+</script>
+</body>
+</html>
